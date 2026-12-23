@@ -19,6 +19,7 @@ Built with Next.js, TypeScript, and Tailwind CSS.
 - [Pages](#pages)
 - [Try it on testnet](#try-it-on-testnet)
 - [Open for contributors](#open-for-contributors)
+- [Contributing](#contributing)
 - [Related repos](#related-repos)
 - [Local test data](#local-test-data)
 - [License](#license)
@@ -82,13 +83,13 @@ npm run build
 
 The app uses the following environment variables. Copy `.env.example` to `.env.local` and fill in the values before running locally.
 
-| Variable                               | Purpose                                                                     | Default                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `NEXT_PUBLIC_API_URL`                  | Base URL for the Inowo read API                                             | `http://localhost:3001`                                      |
-| `NEXT_PUBLIC_CONTRACT_ID`              | Inowo contract the wallet signs transactions for                            | `CCWFDV2MIDV7QOEUJNZDFRRJY75O7S65JPVJ2S2WNARJ4INEMDTCNOPV`   |
-| `NEXT_PUBLIC_STELLAR_RPC_URL`          | Soroban RPC used to simulate and submit transactions                        | `https://soroban-testnet.stellar.org`                        |
-| `NEXT_PUBLIC_NETWORK_PASSPHRASE`       | Network the wallet must be on                                               | `Test SDF Network ; September 2015`                          |
-| `NEXT_PUBLIC_HIGH_PRICE_WARNING_USDC`  | Ticket price threshold (in USDC) above which a confirmation prompt is shown | `10000`                                                      |
+| Variable                              | Purpose                                                                     | Default                                                    |
+| ------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`                 | Base URL for the Inowo read API                                             | `http://localhost:3001`                                    |
+| `NEXT_PUBLIC_CONTRACT_ID`             | Inowo contract the wallet signs transactions for                            | `CCWFDV2MIDV7QOEUJNZDFRRJY75O7S65JPVJ2S2WNARJ4INEMDTCNOPV` |
+| `NEXT_PUBLIC_STELLAR_RPC_URL`         | Soroban RPC used to simulate and submit transactions                        | `https://soroban-testnet.stellar.org`                      |
+| `NEXT_PUBLIC_NETWORK_PASSPHRASE`      | Network the wallet must be on                                               | `Test SDF Network ; September 2015`                        |
+| `NEXT_PUBLIC_HIGH_PRICE_WARNING_USDC` | Ticket price threshold (in USDC) above which a confirmation prompt is shown | `10000`                                                    |
 
 ```bash
 cp .env.example .env.local
@@ -136,6 +137,12 @@ Event pages read live from [inowo-api](https://github.com/inowo-labs/inowo-api) 
 | Highlight the active nav link                                 | Easy       | [#7](https://github.com/inowo-labs/inowo-app/issues/7)   |
 
 See the [Issues](https://github.com/inowo-labs/inowo-app/issues) tab for scoped tasks.
+
+## Contributing
+
+- [CONTRIBUTING.md](./CONTRIBUTING.md): how server and client components are split, how `useWallet` and `useTransaction` work, and the checks to run before opening a PR.
+- [docs/COMPONENTS.md](./docs/COMPONENTS.md): every reusable component under `app/components/` and what it is for. Check it before writing a new one.
+- [TESTING.md](./TESTING.md): test conventions, including how to mock the wallet.
 
 ## Related repos
 

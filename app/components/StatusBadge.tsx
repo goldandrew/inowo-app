@@ -1,9 +1,9 @@
 import type { EventStatus } from "../lib/types";
 
 const styles: Record<EventStatus, string> = {
-  Active: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  Ended: "bg-slate-500/10 text-slate-300 border-slate-500/20",
-  Cancelled: "bg-red-500/10 text-red-400 border-red-500/20",
+  Active: "bg-emerald-950/60 text-emerald-300 border-emerald-700/60",
+  Ended: "bg-slate-800 text-slate-200 border-slate-600",
+  Cancelled: "bg-red-950/60 text-red-300 border-red-700/60",
 };
 
 export default function StatusBadge({ status }: { status: EventStatus }) {

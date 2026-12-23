@@ -37,7 +37,11 @@ export function useTransaction() {
 export function TxOutcome({ outcome }: { outcome: Outcome | null }) {
   if (!outcome) return null;
   return (
-    <p role="status" className={`text-sm ${outcome.ok ? "text-emerald-400" : "text-red-400"}`}>
+    <p
+      role={outcome.ok ? "status" : "alert"}
+      aria-live={outcome.ok ? "polite" : "assertive"}
+      className={`text-sm ${outcome.ok ? "text-emerald-400" : "text-red-400"}`}
+    >
       {outcome.message}{" "}
       {outcome.ok && (
         <a

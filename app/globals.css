@@ -19,6 +19,19 @@
   }
 }
 
+/*
+ * Keyboard focus indicator. Applies to every interactive element so each
+ * one shows a clear ring when reached with Tab, without showing it on mouse
+ * clicks. Lives in the base layer so components can still override it with
+ * their own focus-visible: utilities.
+ */
+@layer base {
+  :where(a[href], button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-violet-400);
+    outline-offset: 2px;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

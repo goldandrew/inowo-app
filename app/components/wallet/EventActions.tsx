@@ -43,11 +43,24 @@ export default function EventActions({
     now >= fundingDeadline * 1000 &&
     BigInt(balance) < BigInt(fundingGoal);
 
+  const daysLeft =
+    status === "Active" && fundingDeadline !== null && !expired
+      ? Math.max(0, Math.ceil((fundingDeadline * 1000 - now) / (24 * 60 * 60 * 1000)))
+      : null;
+
   if (status === "Ended") return null;
 
   return (
     <div className={panelClass}>
       <h2 className="font-semibold">{status === "Active" ? "Get involved" : "Refunds"}</h2>
+
+      {daysLeft !== null && (
+        <p className="text-sm text-slate-400">
+          {daysLeft === 0
+            ? "Less than a day left to reach the funding goal"
+            : `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left to reach the funding goal`}
+        </p>
+      )}
 
       {expired && (
         <ExpireEventPanel
@@ -153,7 +166,8 @@ function SponsorForm({
   walletBalance: bigint | null;
   /** Stroops still unfunded against the event's funding goal. */
   remaining: bigint;
-  onSubmit: (amount: bigint) => void;
+  /** Resolves true once the transaction confirms. */
+  onSubmit: (amount: bigint) => Promise<boolean>;
 }) {
   const [input, setInput] = useState("");
   const amount = parseUsdc(input);
@@ -177,9 +191,10 @@ function SponsorForm({
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        if (valid) onSubmit(amount);
+        if (!valid) return;
+        if (await onSubmit(amount)) setInput("");
       }}
       className="space-y-2"
     >
@@ -219,7 +234,13 @@ function BuyTicketForm({
 }) {
   const takeable = (t: TicketTier) => t.tickets_sold < t.supply_cap && BigInt(t.price) <= remaining;
   const firstAvailable = tiers.findIndex(takeable);
-  const [tierIndex, setTierIndex] = useState(Math.max(firstAvailable, 0));
+  const [selectedIndex, setTierIndex] = useState(Math.max(firstAvailable, 0));
+  // After router.refresh() the chosen tier may have sold out or gone over the
+  // funding goal through someone else's purchase; fall back to the first tier
+  // that can still be bought instead of leaving the form stuck on it.
+  const selected = tiers[selectedIndex];
+  const tierIndex =
+    (!selected || !takeable(selected)) && firstAvailable >= 0 ? firstAvailable : selectedIndex;
   const tier = tiers[tierIndex];
   const soldOut = !tier || tier.tickets_sold >= tier.supply_cap;
   const overGoal = !!tier && !soldOut && BigInt(tier.price) > remaining;

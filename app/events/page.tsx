@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import Nav from "../components/Nav";
-import EventCard from "../components/EventCard";
+import EventsGrid from "../components/EventsGrid";
 import { api } from "../lib/api";
 import type { InowoEvent } from "../lib/types";
 
@@ -22,7 +22,7 @@ export default async function EventsPage() {
   const events = (await api.events()).sort(byRelevance);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <main id="main-content" className="min-h-screen bg-slate-950 text-white">
       <Nav />
 
       <div className="max-w-6xl mx-auto px-6 py-16">
@@ -50,13 +50,9 @@ export default async function EventsPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {events.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
+          <EventsGrid events={events} />
         )}
       </div>
-    </div>
+    </main>
   );
 }

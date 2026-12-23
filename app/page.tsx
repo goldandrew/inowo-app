@@ -11,7 +11,7 @@ export default async function Home() {
   const stats = await api.stats().catch(() => null);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <main id="main-content" className="min-h-screen bg-slate-950 text-white">
       <Nav />
 
       {/* Hero */}
@@ -62,7 +62,9 @@ export default async function Home() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {features.map((f) => (
               <div key={f.title} className="bg-slate-900 border border-white/10 rounded-xl p-6">
-                <div className="text-3xl mb-4">{f.icon}</div>
+                <div className="text-3xl mb-4" aria-hidden="true">
+                  {f.icon}
+                </div>
                 <h3 className="font-semibold text-lg mb-2">{f.title}</h3>
                 <p className="text-slate-400 text-sm leading-relaxed">{f.body}</p>
               </div>
@@ -111,9 +113,7 @@ export default async function Home() {
       {/* Powered by */}
       <section className="border-t border-white/10 px-6 py-10">
         <div className="max-w-6xl mx-auto text-center">
-          <p className="text-xs uppercase tracking-widest text-slate-500 mb-5">
-            Powered by
-          </p>
+          <p className="text-xs uppercase tracking-widest text-slate-500 mb-5">Powered by</p>
           <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm font-medium text-slate-300">
             <a
               href="https://stellar.org"
@@ -160,7 +160,7 @@ export default async function Home() {
           </div>
         </div>
       </footer>
-    </div>
+    </main>
   );
 }
 

@@ -108,6 +108,44 @@ describe("OrganizerPanel", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
+  it.each(["End event", "Cancel event"])(
+    "moves focus into the %s confirmation and traps Tab within it",
+    (trigger) => {
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: trigger }));
+      const dialog = screen.getByRole("alertdialog");
+      const back = screen.getByRole("button", { name: "Back" });
+      const action = screen.getByRole("button", { name: trigger });
+
+      expect(document.activeElement).toBe(back);
+      expect(dialog.contains(document.activeElement)).toBe(true);
+
+      // Tab off the last button wraps to the first.
+      action.focus();
+      fireEvent.keyDown(action, { key: "Tab" });
+      expect(document.activeElement).toBe(back);
+
+      // Shift+Tab off the first button wraps to the last.
+      fireEvent.keyDown(back, { key: "Tab", shiftKey: true });
+      expect(document.activeElement).toBe(action);
+    }
+  );
+
+  it.each(["End event", "Cancel event"])(
+    "returns focus to the %s button when the confirmation is dismissed",
+    (trigger) => {
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: trigger }));
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: trigger }));
+
+      fireEvent.click(screen.getByRole("button", { name: trigger }));
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: trigger }));
+    }
+  );
+
   it("warns when a budget line uses all remaining headroom without blocking submission", () => {
     renderPanel([
       { id: 1, recipient: ORGANIZER, amount: "10000000", purpose: "Venue", released: "0" },
@@ -144,6 +182,34 @@ describe("OrganizerPanel", () => {
     expect(screen.getByText("Venue")).toBeTruthy();
     expect(screen.queryByText("Sound")).toBeNull();
     expect(screen.getByText("Catering")).toBeTruthy();
+  });
+});
+
+describe("TierList", () => {
+  it("only shows an Edit control for tiers with zero tickets sold", () => {
+    const tiers = [
+      { name: "General", price: "5000000", supply_cap: 100, tickets_sold: 0 },
+      { name: "VIP", price: "10000000", supply_cap: 50, tickets_sold: 5 },
+    ];
+    render(
+      <OrganizerPanel
+        eventId={1}
+        status="Active"
+        organizer={ORGANIZER}
+        balance="0"
+        fundingGoal="20000000"
+        name="Community event"
+        description="Description"
+        venue="Venue"
+        tiers={tiers}
+        payouts={[]}
+        budgetLines={[]}
+      />
+    );
+
+    const editButtons = screen.queryAllByRole("button", { name: "Edit" });
+    expect(editButtons).toHaveLength(1);
+    expect(editButtons[0]).toBeTruthy();
   });
 });
 
@@ -356,5 +422,64 @@ describe("unsaved input guard", () => {
     expect(unload()).toBe(false);
     fireEvent.change(screen.getByLabelText("Tier name"), { target: { value: "Student" } });
     expect(unload()).toBe(true);
+  });
+});
+
+// Issue #76 — mobile (360px) usability. jsdom has no layout engine, so these
+// pin the responsive classes that keep long values wrapping and controls tappable.
+describe("OrganizerPanel at narrow widths", () => {
+  const LONG = "A".repeat(120);
+
+  function renderFull() {
+    return render(
+      <OrganizerPanel
+        eventId={1}
+        status="Active"
+        organizer={ORGANIZER}
+        balance="0"
+        fundingGoal="20000000000"
+        name="Community event"
+        description="Description"
+        venue="Venue"
+        tiers={[{ name: LONG, price: "50000000", supply_cap: 10, tickets_sold: 0 }]}
+        payouts={[]}
+        budgetLines={[
+          { id: 1, recipient: ORGANIZER, amount: "10000000", purpose: LONG, released: "0" },
+        ]}
+      />
+    );
+  }
+
+  it("lets a long tier name wrap instead of pushing the row off-screen", () => {
+    renderFull();
+    const name = screen.getAllByText(LONG)[0];
+    expect(name.className).toContain("wrap-anywhere");
+    expect(name.parentElement?.className).toContain("flex-wrap");
+  });
+
+  it("lets a long budget line purpose wrap instead of pushing the row off-screen", () => {
+    renderFull();
+    const purpose = screen.getAllByText(LONG)[1];
+    expect(purpose.className).toContain("wrap-anywhere");
+    expect(purpose.closest("li")?.className).toContain("flex-wrap");
+  });
+
+  it("gives the small inline Edit and Remove buttons a 44px tap target on mobile", () => {
+    renderFull();
+    for (const label of ["Edit", "Remove"]) {
+      expect(screen.getByRole("button", { name: label }).className).toContain("min-h-11");
+    }
+  });
+
+  it("uses a 16px input font on mobile so iOS doesn't zoom on focus", () => {
+    renderFull();
+    expect(screen.getByLabelText("Tier name").className).toContain("text-base");
+  });
+
+  it("uses tighter panel padding on mobile", () => {
+    const { container } = renderFull();
+    const panel = container.firstElementChild as HTMLElement;
+    expect(panel.className).toContain("p-4");
+    expect(panel.className).toContain("sm:p-6");
   });
 });

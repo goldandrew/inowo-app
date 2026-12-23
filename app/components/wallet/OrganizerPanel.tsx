@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MAX_MEMO_BYTES,
   MAX_RECEIPT_URI_BYTES,
@@ -69,6 +69,39 @@ export default function OrganizerPanel({
   const [pending, setPending] = useState<Pending>(null);
   const [editingDetails, setEditingDetails] = useState(false);
   const [editingTier, setEditingTier] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const endButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  // Which trigger opened the confirmation, so focus can go back to it on close.
+  const lastPending = useRef<Pending>(null);
+
+  useEffect(() => {
+    if (pending) {
+      lastPending.current = pending;
+      dialogRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      return;
+    }
+    const opener = lastPending.current;
+    lastPending.current = null;
+    if (opener === "end") endButtonRef.current?.focus();
+    else if (opener === "cancel") cancelButtonRef.current?.focus();
+  }, [pending]);
+
+  // Keep Tab / Shift+Tab cycling between the confirmation's buttons while it's open.
+  function trapFocus(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
+    if (buttons.length === 0) return;
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 
   useEffect(() => {
     if (!pending || busy) return;
@@ -100,14 +133,14 @@ export default function OrganizerPanel({
 
   return (
     <div className={`${panelClass} border-violet-500/30`}>
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div>
           <h2 className="font-semibold">Organizer</h2>
           <p className="text-xs text-slate-500 mt-1">Only you can see these controls.</p>
         </div>
         <Link
           href={`/events/${eventId}/check-in`}
-          className="shrink-0 text-sm text-violet-400 hover:text-violet-300"
+          className="shrink-0 inline-flex items-center min-h-11 sm:min-h-0 text-sm text-violet-400 hover:text-violet-300"
         >
           Check in tickets →
         </Link>
@@ -136,7 +169,7 @@ export default function OrganizerPanel({
           ) : (
             <button
               onClick={() => setEditingDetails(true)}
-              className="text-sm text-violet-400 hover:text-violet-300 pb-3 border-b border-white/10 text-left"
+              className="w-full min-h-11 sm:min-h-0 text-sm text-violet-400 hover:text-violet-300 pb-3 border-b border-white/10 text-left"
             >
               Edit event details
             </button>
@@ -206,7 +239,14 @@ export default function OrganizerPanel({
 
       {status === "Active" &&
         (pending ? (
-          <div className="space-y-3" role="alertdialog" aria-labelledby="organizer-confirm-title">
+          <div
+            ref={dialogRef}
+            className="space-y-3"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="organizer-confirm-title"
+            onKeyDown={trapFocus}
+          >
             <p id="organizer-confirm-title" className="font-medium">
               {CONFIRMATIONS[pending].title}
             </p>
@@ -234,10 +274,11 @@ export default function OrganizerPanel({
           </div>
         ) : (
           <div className="space-y-3">
-            <button onClick={() => setPending("end")} className={buttonClass}>
+            <button ref={endButtonRef} onClick={() => setPending("end")} className={buttonClass}>
               End event
             </button>
             <button
+              ref={cancelButtonRef}
               onClick={() => setPending("cancel")}
               className="w-full border border-red-500/40 hover:border-red-500/70 text-red-300 text-sm font-medium px-4 py-2.5 rounded-lg transition-colors"
             >
@@ -308,7 +349,7 @@ function CopySponsorsButton({ eventId }: { eventId: number }) {
       <button
         onClick={copy}
         disabled={busy}
-        className="text-sm text-violet-400 hover:text-violet-300 disabled:opacity-50"
+        className="min-h-11 sm:min-h-0 text-sm text-violet-400 hover:text-violet-300 disabled:opacity-50"
       >
         {busy ? "Copying…" : "Copy sponsor addresses"}
       </button>
@@ -490,7 +531,7 @@ export function EditEventDetailsForm({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="border border-white/15 hover:border-white/30 text-sm font-medium px-4 rounded-lg transition-colors disabled:opacity-50"
+          className="min-h-11 border border-white/15 hover:border-white/30 text-sm font-medium px-4 rounded-lg transition-colors disabled:opacity-50"
         >
           Cancel
         </button>
@@ -530,9 +571,9 @@ function TierList({
                 onSubmit={(n, p, c) => onSubmit(i, n, p, c)}
               />
             ) : (
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-slate-300">{tier.name}</span>
-                <span className="flex items-center gap-2">
+              <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-sm">
+                <span className="min-w-0 text-slate-300 wrap-anywhere">{tier.name}</span>
+                <span className="flex items-center gap-2 ml-auto">
                   <span className="font-mono text-slate-400">
                     {formatUsdc(tier.price)} · {tier.tickets_sold}/{tier.supply_cap} sold
                   </span>
@@ -541,7 +582,7 @@ function TierList({
                       type="button"
                       onClick={() => onEdit(i)}
                       disabled={busy || editingIndex !== null}
-                      className="text-xs text-violet-400 hover:text-violet-300 disabled:opacity-50"
+                      className="min-h-11 sm:min-h-0 px-2 -mr-2 text-xs text-violet-400 hover:text-violet-300 disabled:opacity-50"
                     >
                       Edit
                     </button>
@@ -609,10 +650,16 @@ function EditTierForm({
       className="space-y-2 bg-slate-950 border border-white/10 rounded-lg p-3"
     >
       <Field id="tier-name" label="Tier name" error={null}>
-        <input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+        <input
+          id="tier-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={inputClass}
+        />
       </Field>
       <Field id="tier-price" label="Price (USDC)" error={null}>
         <input
+          id="tier-price"
           inputMode="decimal"
           value={priceInput}
           onChange={(e) => {
@@ -632,6 +679,7 @@ function EditTierForm({
       )}
       <Field id="tier-cap" label="Supply cap" error={null}>
         <input
+          id="tier-cap"
           inputMode="numeric"
           value={supplyCapInput}
           onChange={(e) => setSupplyCapInput(e.target.value)}
@@ -646,7 +694,7 @@ function EditTierForm({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="border border-white/15 hover:border-white/30 text-sm font-medium px-4 rounded-lg transition-colors disabled:opacity-50"
+          className="min-h-11 border border-white/15 hover:border-white/30 text-sm font-medium px-4 rounded-lg transition-colors disabled:opacity-50"
         >
           Cancel
         </button>
@@ -883,9 +931,12 @@ function BudgetLinesList({
       <p className="text-xs text-slate-500 mb-2">Published budget</p>
       <ul className="space-y-1">
         {lines.map((l) => (
-          <li key={l.id} className="flex justify-between gap-3 text-sm">
-            <span className="text-slate-300">{l.purpose}</span>
-            <span className="flex items-baseline gap-2">
+          <li
+            key={l.id}
+            className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 text-sm"
+          >
+            <span className="min-w-0 text-slate-300 wrap-anywhere">{l.purpose}</span>
+            <span className="flex items-center gap-2 ml-auto">
               <span className="font-mono text-slate-400">
                 {formatUsdc(l.released)} / {formatUsdc(l.amount)}
               </span>
@@ -903,7 +954,7 @@ function BudgetLinesList({
                   type="button"
                   disabled={busy}
                   onClick={() => onRemove(l.id)}
-                  className="text-xs text-red-400 hover:text-red-300 disabled:opacity-50"
+                  className="min-h-11 sm:min-h-0 px-2 -mr-2 text-xs text-red-400 hover:text-red-300 disabled:opacity-50"
                 >
                   Remove
                 </button>
@@ -1030,7 +1081,7 @@ function Field({
 }) {
   return (
     <div className="space-y-1">
-      <div className="flex justify-between text-sm">
+      <div className="flex flex-wrap justify-between gap-x-3 text-sm">
         <label htmlFor={id} className="text-slate-400">
           {label}
         </label>

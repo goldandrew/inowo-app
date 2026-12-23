@@ -440,7 +440,7 @@ export function isStellarAddress(value: string): boolean {
   return StrKey.isValidEd25519PublicKey(value.trim());
 }
 
-const CONTRACT_ERRORS: Record<number, string> = {
+export const CONTRACT_ERRORS: Record<number, string> = {
   3: "This event no longer exists.",
   4: "There's no ticket with that ID for this event.",
   5: "Only the event's organizer can do this.",
